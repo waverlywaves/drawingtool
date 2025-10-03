@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painting Tool</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            background: #f0f0f0;
+        }
+
+        .sidebar {
+            width: 220px;
+            background: white;
+            border-right: 2px solid #333;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        h3 {
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 35px;
+        }
+
+        .tool-btn {
+            width: 100%;
+            aspect-ratio: 1;
+            border: 2px solid #333;
+            background: white;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            transition: all 0.2s;
+        }
+
+        .tool-btn:hover {
+            background: #f5f5f5;
+        }
+
+        .tool-btn.active {
+            background: #e0e0e0;
+            border-color: #000;
+        }
+
+        .tool-icon {
+            font-size: 20px;
+            margin-bottom: 5px;
+        }
+
+        .colors {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        .color-btn {
+            width: 40px;
+            height: 40px;
+            border: 2px solid #333;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .color-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .color-btn.active {
+            border: 3px solid #000;
+            border-style: double;
+        }
+
+        .slider-group {
+            margin-bottom: 20px;
+        }
+
+        .slider-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #ddd;
+            outline: none;
+        }
+
+        .slider-value {
+            display: inline-block;
+            margin-left: 10px;
+            font-weight: bold;
+            color: #2196F3;
+        }
+
+        .actions button {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 10px;
+            border: 2px solid #333;
+            background: #333;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+
+        .actions button:hover {
+            background: #555;
+        }
+
+        .canvas-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        canvas {
+            border: 2px solid #333;
+            background: white;
+            cursor: crosshair;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        canvas.tornado-cursor {
+            cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><text y="24" font-size="24">🌪️</text></svg>') 16 16, auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <h3>Tools</h3>
+        <div class="tools-grid">
+            <button class="tool-btn active" data-tool="pen">
+                <div class="tool-icon">✏️</div>
+                <div>Pen</div>
+            </button>
+            <button class="tool-btn" data-tool="flower">
+                <div class="tool-icon">🌸</div>
+                <div>Flower</div>
+            </button>
+            <button class="tool-btn" data-tool="square">
+                <div class="tool-icon">◆</div>
+                <div>Square</div>
+            </button>
+            <button class="tool-btn" data-tool="circle">
+                <div class="tool-icon">●</div>
+                <div>Circle</div>
+            </button>
+            <button class="tool-btn" data-tool="wiggly">
+                <div class="tool-icon">〰️</div>
+                <div>Wiggly</div>
+            </button>
+            <button class="tool-btn" data-tool="splatter">
+                <div class="tool-icon">💧</div>
+                <div>Splatter</div>
+            </button>
+            <button class="tool-btn" data-tool="blob">
+                <div class="tool-icon">☁️</div>
+                <div>Blob</div>
+            </button>
+            <button class="tool-btn" data-tool="water">
+                <div class="tool-icon">🌊</div>
+                <div>Water</div>
+            </button>
+            <button class="tool-btn" data-tool="rock">
+                <div class="tool-icon">🪨</div>
+                <div>Rock</div>
+            </button>
+            <button class="tool-btn" data-tool="surprise1">
+                <div class="tool-icon">🌀</div>
+                <div>Surprise 1</div>
+            </button>
+            <button class="tool-btn" data-tool="surprise2">
+                <div class="tool-icon">⚡</div>
+                <div>Surprise 2</div>
+            </button>
+            <button class="tool-btn" data-tool="surprise3">
+                <div class="tool-icon">🌪️</div>
+                <div>Surprise 3</div>
+            </button>
+        </div>
+
+        <h3>Colors</h3>
+        <div class="colors">
+            <button class="color-btn active" style="background: #1a3a52;" data-color="#1a3a52"></button>
+            <button class="color-btn" style="background: #8b0000;" data-color="#8b0000"></button>
+            <button class="color-btn" style="background: #ffd700;" data-color="#ffd700"></button>
+            <button class="color-btn" style="background: #87ceeb;" data-color="#87ceeb"></button>
+            <button class="color-btn" style="background: #ffb3b3;" data-color="#ffb3b3"></button>
+            <button class="color-btn" style="background: #ffff99;" data-color="#ffff99"></button>
+        </div>
+
+        <div class="slider-group">
+            <label>Size: <span class="slider-value" id="sizeValue">20</span></label>
+            <input type="range" id="sizeSlider" min="5" max="100" value="20">
+        </div>
+
+        <div class="slider-group">
+            <label>Opacity: <span class="slider-value" id="opacityValue">100%</span></label>
+            <input type="range" id="opacitySlider" min="10" max="100" value="100">
+        </div>
+
+        <div class="actions">
+            <button id="clearBtn">Clear Canvas</button>
+            <button id="saveBtn">Save PNG</button>
+        </div>
+    </div>
+
+    <div class="canvas-container">
+        <canvas id="canvas" width="1000" height="700"></canvas>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        let isDrawing = false;
+        let currentTool = 'pen';
+        let currentColor = '#1a3a52';
+        let brushSize = 20;
+        let opacity = 100;
+        let lastX = 0;
+        let lastY = 0;
+
+        // Tool buttons
+        document.querySelectorAll('.tool-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentTool = btn.dataset.tool;
+                
+                // Update cursor for tornado tool
+                if (currentTool === 'surprise3') {
+                    canvas.classList.add('tornado-cursor');
+                } else {
+                    canvas.classList.remove('tornado-cursor');
+                }
+            });
+        });
+
+        // Color buttons
+        document.querySelectorAll('.color-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentColor = btn.dataset.color;
+            });
+        });
+
+        // Size slider
+        const sizeSlider = document.getElementById('sizeSlider');
+        const sizeValue = document.getElementById('sizeValue');
+        sizeSlider.addEventListener('input', (e) => {
+            brushSize = parseInt(e.target.value);
+            sizeValue.textContent = brushSize;
+        });
+
+        // Opacity slider
+        const opacitySlider = document.getElementById('opacitySlider');
+        const opacityValue = document.getElementById('opacityValue');
+        opacitySlider.addEventListener('input', (e) => {
+            opacity = parseInt(e.target.value);
+            opacityValue.textContent = opacity + '%';
+        });
+
+        // Clear button
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        });
+
+        // Save button
+        document.getElementById('saveBtn').addEventListener('click', () => {
+            const link = document.createElement('a');
+            link.download = 'painting.png';
+            link.href = canvas.toDataURL();
+            link.click();
+        });
+
+        // Drawing functions
+        function drawPen(x, y) {
+            ctx.globalAlpha = opacity / 100;
+            ctx.strokeStyle = currentColor;
+            ctx.lineWidth = brushSize;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            
+            ctx.beginPath();
+            ctx.moveTo(lastX, lastY);
+            ctx.lineTo(x, y);
+            ctx.stroke();
+            
+            lastX = x;
+            lastY = y;
+        }
+
+        function drawFlower(x, y) {
+            ctx.globalAlpha = opacity / 100;
+            ctx.fillStyle = currentColor;
+            const petals = Math.floor(Math.random() * 4) + 5; // 5-8 petals
+            const size = brushSize;
+            const petalShape = Math.random(); // 0-1 for petal shape variation
+            
+            for (let i = 0; i < petals; i++) {
+                const angle = (i / petals) * Math.PI * 2;
+                const distance = size * (0.5 + Math.random() * 0.2); // varying distance
+                const px = x + Math.cos(angle) * distance;
+                const py = y + Math.sin(angle) * distance;
+                const petalSize = size * (0.3 + Math.random() * 0.2); // varying size
+                
+                ctx.beginPath();
+                if (petalShape > 0.5) {
+                    // Elliptical petals
+                    ctx.save();
+                    ctx.translate(px, py);
+                    ctx.rotate(angle);
+                    ctx.scale(1, 0.6 + Math.random() * 0.4);
+                    ctx.arc(0, 0, petalSize, 0, Math.PI * 2);
+                    ctx.restore();
+                } else {
+                    // Round petals
+                    ctx.arc(px, py, petalSize, 0, Math.PI * 2);
+                }
+                ctx.fill();
+            }
+            // Center
+            const centerSize = size * (0.2 + Math.random() * 0.15);
+            ctx.beginPath();
+            ctx.arc(x, y, centerSize, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawSquare(x, y) {
+            ctx.globalAlpha = opacity / 100;
+            ctx.fillStyle = currentColor;
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(Math.random() * Math.PI);
+            ctx.fillRect(-brushSize / 2, -brushSize / 2, brushSize, brushSize);
+            ctx.restore();
+        }
+
+        function drawCircle(x, y) {
+            ctx.globalAlpha = opacity / 100;
+            ctx.fillStyle = currentColor;
+            const size = brushSize * (0.8 + Math.random() * 0.4);
+            ctx.beginPath();
+            ctx.arc(x, y, size / 2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawWiggly(x, y) {
+            ctx.globalAlpha = opacity / 100;
+            ctx.strokeStyle = currentColor;
+            ctx.lineWidth = brushSize / 3;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            
+            ctx.beginPath();
+            const segments = 20;
+            const totalLength = brushSize * 3;
+            const amplitude = brushSize / 2;
+            const frequency = 4 + Math.random() * 3; // Random wiggle frequency
+            const phaseShift = Math.random() * Math.PI * 2; // Random starting position
+            const amplitudeVariation = 0.7 + Math.random() * 0.6; // Random amplitude variation
+            
+            for (let i = 0; i <= segments; i++) {
+                const t = i / segments;
+                const px = x - totalLength / 2 + (t * totalLength);
+                const py = y + Math.sin(t * Math.PI * frequency + phaseShift) * amplitude * amplitudeVariation;
+                
+                if (i === 0) {
+                    ctx.moveTo(px, py);
+                } else {
+                    ctx.lineTo(px, py);
+                }
+            }
+            ctx.stroke();
+        }
+
+        function drawSplatter(x, y) {
+            ctx.globalAlpha = opacity / 100;
+            const drops = 20;
+            for (let i = 0; i < drops; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const distance = Math.random() * brushSize * 1.5;
+                const size = Math.random() * brushSize / 4 + 2;
+                const px = x + Math.cos(angle) * distance;
+                const py = y + Math.sin(angle) * distance;
+                ctx.fillStyle = currentColor;
+                ctx.beginPath();
+                ctx.arc(px, py, size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function drawCloud(x, y) {
+            ctx.globalAlpha = opacity / 100;
+            ctx.fillStyle = currentColor;
+            
+            const puffs = Math.floor(Math.random() * 3) + 3; // 3-5 puffs
+            const baseSize = brushSize;
+            
+            for (let i = 0; i < puffs; i++) {
+                const puffX = x + (Math.random() - 0.5) * baseSize * 1.5;
+                const puffY = y + (Math.random() - 0.5) * baseSize * 0.8;
+                const puffSize = baseSize * (0.4 + Math.random() * 0.4);
+                
+                ctx.beginPath();
+                ctx.arc(puffX, puffY, puffSize, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function drawWater(x, y) {
+            const baseOpacity = opacity / 100;
+            const particles = 40;
+            
+            for (let i = 0; i < particles; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const distance = Math.random() * brushSize;
+                const size = Math.random() * 3 + 1;
+                const px = x + Math.cos(angle) * distance;
+                const py = y + Math.sin(angle) * distance;
+                
+                // Varying opacity for depth effect
+                ctx.globalAlpha = baseOpacity * (0.1 + Math.random() * 0.3);
+                ctx.fillStyle = currentColor;
+                ctx.beginPath();
+                ctx.arc(px, py, size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            // Add some flowing lines for water movement
+            ctx.globalAlpha = baseOpacity * 0.2;
+            ctx.strokeStyle = currentColor;
+            ctx.lineWidth = 1;
+            
+            for (let i = 0; i < 3; i++) {
+                ctx.beginPath();
+                const startX = x - brushSize / 2 + Math.random() * brushSize;
+                const startY = y - brushSize / 2 + Math.random() * brushSize;
+                ctx.moveTo(startX, startY);
+                
+                for (let j = 0; j < 3; j++) {
+                    const cpX = startX + (Math.random() - 0.5) * brushSize / 2;
+                    const cpY = startY + (Math.random() - 0.5) * brushSize / 2;
+                    const endX = startX + (Math.random() - 0.5) * brushSize;
+                    const endY = startY + (Math.random() - 0.5) * brushSize;
+                    ctx.quadraticCurveTo(cpX, cpY, endX, endY);
+                }
+                ctx.stroke();
+            }
+        }
+
+        function drawRock(x, y) {
+            const baseOpacity = opacity / 100;
+            const particles = 35; // Reduced from 60 for less density
+            
+            // Draw irregular, angular particles for rock texture
+            for (let i = 0; i < particles; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const distance = Math.random() * brushSize * 1.2; // Increased spread
+                const px = x + Math.cos(angle) * distance;
+                const py = y + Math.sin(angle) * distance;
+                
+                // Varying opacity for depth and layering
+                ctx.globalAlpha = baseOpacity * (0.2 + Math.random() * 0.5);
+                ctx.fillStyle = currentColor;
+                
+                // Create very sharp, angular shapes with more jaggedness
+                const sides = Math.floor(Math.random() * 4) + 4; // 4-7 sides for more angles
+                const size = Math.random() * 6 + 3; // Slightly larger individual particles
+                
+                ctx.beginPath();
+                for (let j = 0; j < sides; j++) {
+                    const baseAngle = (j / sides) * Math.PI * 2;
+                    // Add more randomness to angles for jaggedness
+                    const pointAngle = baseAngle + (Math.random() - 0.5) * 1.2;
+                    // Vary the distance more dramatically for irregular shapes
+                    const pointDistance = size * (0.3 + Math.random() * 0.9);
+                    const pointX = px + Math.cos(pointAngle) * pointDistance;
+                    const pointY = py + Math.sin(pointAngle) * pointDistance;
+                    
+                    if (j === 0) {
+                        ctx.moveTo(pointX, pointY);
+                    } else {
+                        ctx.lineTo(pointX, pointY);
+                    }
+                }
+                ctx.closePath();
+                ctx.fill();
+            }
+            
+            // Add more sharp, jagged lines for cracks and edges
+            ctx.globalAlpha = baseOpacity * 0.3;
+            ctx.strokeStyle = currentColor;
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'butt';
+            ctx.lineJoin = 'miter';
+            
+            for (let i = 0; i < 6; i++) {
+                ctx.beginPath();
+                const startX = x + (Math.random() - 0.5) * brushSize * 1.2; // Wider spread
+                const startY = y + (Math.random() - 0.5) * brushSize * 1.2;
+                ctx.moveTo(startX, startY);
+                
+                const segments = Math.floor(Math.random() * 4) + 3; // More segments
+                let currentX = startX;
+                let currentY = startY;
+                
+                for (let j = 0; j < segments; j++) {
+                    // Sharp, angular movements
+                    const moveAngle = Math.random() * Math.PI * 2;
+                    const moveDistance = brushSize * (0.2 + Math.random() * 0.4);
+                    currentX += Math.cos(moveAngle) * moveDistance;
+                    currentY += Math.sin(moveAngle) * moveDistance;
+                    ctx.lineTo(currentX, currentY);
+                }
+                ctx.stroke();
+            }
+            
+            // Add small sharp chips and fragments
+            ctx.globalAlpha = baseOpacity * 0.4;
+            for (let i = 0; i < 10; i++) { // Reduced from 15
+                const chipX = x + (Math.random() - 0.5) * brushSize * 1.4; // Wider spread
+                const chipY = y + (Math.random() - 0.5) * brushSize * 1.4;
+                const chipSize = Math.random() * 4 + 2; // Slightly larger chips
+                
+                ctx.beginPath();
+                // Triangle chips for maximum jaggedness
+                ctx.moveTo(chipX, chipY);
+                ctx.lineTo(chipX + chipSize * (Math.random() - 0.5) * 2, chipY + chipSize * (Math.random() - 0.5) * 2);
+                ctx.lineTo(chipX + chipSize * (Math.random() - 0.5) * 2, chipY + chipSize * (Math.random() - 0.5) * 2);
+                ctx.closePath();
+                ctx.fill();
+            }
+        }
+
+        function drawSurprise1(x, y) {
+            // Random chance to stamp text instead
+            if (Math.random() < 0.3) {
+                const messages = ["OOPS!", "CHAOS MODE!", "SURPRISE!", "WILD CARD!"];
+                const message = messages[Math.floor(Math.random() * messages.length)];
+                
+                ctx.globalAlpha = opacity / 100;
+                ctx.fillStyle = currentColor;
+                ctx.font = `bold ${brushSize * 3}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate((Math.random() - 0.5) * 0.5);
+                ctx.fillText(message, 0, 0);
+                ctx.restore();
+                return;
+            }
+            
+            // Warp effect - distorts the canvas around the click point
+            const warpRadius = brushSize * 3;
+            const imageData = ctx.getImageData(
+                Math.max(0, x - warpRadius),
+                Math.max(0, y - warpRadius),
+                warpRadius * 2,
+                warpRadius * 2
+            );
+            
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = warpRadius * 2;
+            tempCanvas.height = warpRadius * 2;
+            const tempCtx = tempCanvas.getContext('2d');
+            tempCtx.putImageData(imageData, 0, 0);
+            
+            // Apply random warp transformations
+            ctx.save();
+            ctx.translate(x, y);
+            const warpType = Math.floor(Math.random() * 3);
+            
+            if (warpType === 0) {
+                // Swirl warp
+                ctx.rotate(Math.random() * Math.PI);
+                ctx.scale(0.8 + Math.random() * 0.4, 0.8 + Math.random() * 0.4);
+            } else if (warpType === 1) {
+                // Squeeze warp
+                ctx.scale(0.5 + Math.random() * 0.5, 1.5 + Math.random() * 0.5);
+                ctx.rotate((Math.random() - 0.5) * Math.PI / 2);
+            } else {
+                // Ripple warp
+                ctx.scale(1.2 + Math.random() * 0.3, 0.7 + Math.random() * 0.3);
+            }
+            
+            ctx.globalAlpha = opacity / 100;
+            ctx.drawImage(tempCanvas, -warpRadius, -warpRadius);
+            ctx.restore();
+        }
+
+        function drawSurprise2(x, y) {
+            // Random chance to stamp text instead
+            if (Math.random() < 0.3) {
+                const messages = ["OOPS!", "CHAOS MODE!", "SURPRISE!", "WILD CARD!"];
+                const message = messages[Math.floor(Math.random() * messages.length)];
+                
+                ctx.globalAlpha = opacity / 100;
+                ctx.fillStyle = currentColor;
+                ctx.font = `bold ${brushSize * 3}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate((Math.random() - 0.5) * 0.5);
+                ctx.fillText(message, 0, 0);
+                ctx.restore();
+                return;
+            }
+            
+            // Giant jagged white lightning lines across canvas
+            ctx.globalAlpha = opacity / 100;
+            ctx.strokeStyle = 'white';
+            ctx.lineWidth = 8 + Math.random() * 12;
+            ctx.lineCap = 'butt';
+            ctx.lineJoin = 'miter';
+            
+            const numLines = Math.floor(Math.random() * 3) + 2; // 2-4 lines
+            
+            for (let i = 0; i < numLines; i++) {
+                ctx.beginPath();
+                
+                // Random starting edge
+                let startX, startY, endX, endY;
+                const startEdge = Math.floor(Math.random() * 4);
+                
+                if (startEdge === 0) { // Top
+                    startX = Math.random() * canvas.width;
+                    startY = 0;
+                } else if (startEdge === 1) { // Right
+                    startX = canvas.width;
+                    startY = Math.random() * canvas.height;
+                } else if (startEdge === 2) { // Bottom
+                    startX = Math.random() * canvas.width;
+                    startY = canvas.height;
+                } else { // Left
+                    startX = 0;
+                    startY = Math.random() * canvas.height;
+                }
+                
+                // Random ending edge (different from start)
+                let endEdge = Math.floor(Math.random() * 4);
+                while (endEdge === startEdge) {
+                    endEdge = Math.floor(Math.random() * 4);
+                }
+                
+                if (endEdge === 0) {
+                    endX = Math.random() * canvas.width;
+                    endY = 0;
+                } else if (endEdge === 1) {
+                    endX = canvas.width;
+                    endY = Math.random() * canvas.height;
+                } else if (endEdge === 2) {
+                    endX = Math.random() * canvas.width;
+                    endY = canvas.height;
+                } else {
+                    endX = 0;
+                    endY = Math.random() * canvas.height;
+                }
+                
+                ctx.moveTo(startX, startY);
+                
+                // Create jagged path
+                const segments = Math.floor(Math.random() * 8) + 6;
+                for (let j = 1; j <= segments; j++) {
+                    const t = j / segments;
+                    const baseX = startX + (endX - startX) * t;
+                    const baseY = startY + (endY - startY) * t;
+                    const offsetX = (Math.random() - 0.5) * 150;
+                    const offsetY = (Math.random() - 0.5) * 150;
+                    ctx.lineTo(baseX + offsetX, baseY + offsetY);
+                }
+                
+                ctx.lineTo(endX, endY);
+                ctx.stroke();
+            }
+        }
+
+        function drawSurprise3(x, y) {
+            // Random chance to stamp text instead
+            if (Math.random() < 0.3) {
+                const messages = ["OOPS!", "CHAOS MODE!", "SURPRISE!", "WILD CARD!"];
+                const message = messages[Math.floor(Math.random() * messages.length)];
+                
+                ctx.globalAlpha = opacity / 100;
+                ctx.fillStyle = currentColor;
+                ctx.font = `bold ${brushSize * 3}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate((Math.random() - 0.5) * 0.5);
+                ctx.fillText(message, 0, 0);
+                ctx.restore();
+                return;
+            }
+            
+            // Tornado that warps everything on canvas from cursor position
+            const sections = 20;
+            const fullWidth = canvas.width;
+            const fullHeight = canvas.height;
+            
+            // Divide canvas into vertical sections and warp each
+            for (let i = 0; i < sections; i++) {
+                const sectionWidth = fullWidth / sections;
+                const sectionX = i * sectionWidth;
+                
+                // Get the image data for this section
+                const imageData = ctx.getImageData(sectionX, 0, sectionWidth, fullHeight);
+                
+                // Create temp canvas for manipulation
+                const tempCanvas = document.createElement('canvas');
+                tempCanvas.width = sectionWidth;
+                tempCanvas.height = fullHeight;
+                const tempCtx = tempCanvas.getContext('2d');
+                tempCtx.putImageData(imageData, 0, 0);
+                
+                // Calculate distance from cursor to section for warp intensity
+                const sectionCenterX = sectionX + sectionWidth / 2;
+                const distanceFromCursor = Math.abs(sectionCenterX - x);
+                const maxDistance = fullWidth / 2;
+                const intensity = Math.max(0, 1 - (distanceFromCursor / maxDistance));
+                
+                // Apply tornado warp effect
+                ctx.save();
+                ctx.translate(sectionX + sectionWidth / 2, fullHeight / 2);
+                
+                // Rotation based on distance from cursor
+                const rotation = intensity * Math.PI * 2 * (x > sectionCenterX ? 1 : -1);
+                ctx.rotate(rotation);
+                
+                // Vertical squeeze/stretch based on position
+                const verticalScale = 0.5 + intensity * 0.8;
+                const horizontalScale = 1.2 - intensity * 0.4;
+                ctx.scale(horizontalScale, verticalScale);
+                
+                // Vertical offset for swirl effect
+                const yOffset = Math.sin(i / sections * Math.PI * 4) * intensity * 50;
+                ctx.translate(0, yOffset);
+                
+                ctx.globalAlpha = opacity / 100;
+                ctx.drawImage(tempCanvas, -sectionWidth / 2, -fullHeight / 2);
+                ctx.restore();
+            }
+            
+            // Draw tornado visual at cursor
+            ctx.globalAlpha = opacity / 100 * 0.4;
+            ctx.strokeStyle = currentColor;
+            ctx.lineWidth = 4;
+            
+            for (let i = 0; i < 6; i++) {
+                ctx.beginPath();
+                const spiralSteps = 40;
+                for (let j = 0; j < spiralSteps; j++) {
+                    const t = j / spiralSteps;
+                    const radius = brushSize * 4 * (1 - t);
+                    const angle = t * Math.PI * 8 + i * Math.PI / 3;
+                    const spiralX = x + Math.cos(angle) * radius;
+                    const spiralY = y + (t - 0.5) * fullHeight;
+                    
+                    if (j === 0) {
+                        ctx.moveTo(spiralX, spiralY);
+                    } else {
+                        ctx.lineTo(spiralX, spiralY);
+                    }
+                }
+                ctx.stroke();
+            }
+        }
+
+        // Mouse events
+        canvas.addEventListener('mousedown', (e) => {
+            isDrawing = true;
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            lastX = x;
+            lastY = y;
+            drawCounter = 0; // Reset counter on mouse down
+            
+            // Always draw on initial click for all tools
+            drawTool(x, y);
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (!isDrawing) return;
+            
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            draw(x, y);
+        });
+
+        canvas.addEventListener('mouseup', () => {
+            isDrawing = false;
+        });
+
+        canvas.addEventListener('mouseleave', () => {
+            isDrawing = false;
+        });
+
+        function drawTool(x, y) {
+            // Draw tool without spacing logic
+            if (currentTool === 'pen') {
+                drawPen(x, y);
+            } else if (currentTool === 'water') {
+                drawWater(x, y);
+            } else if (currentTool === 'rock') {
+                drawRock(x, y);
+            } else if (currentTool === 'flower') {
+                drawFlower(x, y);
+            } else if (currentTool === 'square') {
+                drawSquare(x, y);
+            } else if (currentTool === 'circle') {
+                drawCircle(x, y);
+            } else if (currentTool === 'wiggly') {
+                drawWiggly(x, y);
+            } else if (currentTool === 'splatter') {
+                drawSplatter(x, y);
+            } else if (currentTool === 'blob') {
+                drawCloud(x, y);
+            } else if (currentTool === 'surprise1') {
+                drawSurprise1(x, y);
+            } else if (currentTool === 'surprise2') {
+                drawSurprise2(x, y);
+            } else if (currentTool === 'surprise3') {
+                drawSurprise3(x, y);
+            }
+        }
+
+        function draw(x, y) {
+            // Tools that need spacing
+            const spacedTools = ['flower', 'square', 'circle', 'wiggly'];
+            const needsSpacing = spacedTools.includes(currentTool);
+            
+            // Only draw every 8th frame for spaced tools
+            if (needsSpacing) {
+                drawCounter++;
+                if (drawCounter % 8 !== 0) {
+                    return;
+                }
+            }
+            
+            if (currentTool === 'pen') {
+                drawPen(x, y);
+            } else if (currentTool === 'water') {
+                drawWater(x, y);
+            } else if (currentTool === 'rock') {
+                drawRock(x, y);
+            } else if (currentTool === 'flower') {
+                drawFlower(x, y);
+            } else if (currentTool === 'square') {
+                drawSquare(x, y);
+            } else if (currentTool === 'circle') {
+                drawCircle(x, y);
+            } else if (currentTool === 'wiggly') {
+                drawWiggly(x, y);
+            } else if (currentTool === 'splatter') {
+                drawSplatter(x, y);
+            } else if (currentTool === 'blob') {
+                drawCloud(x, y);
+            } else if (currentTool === 'surprise1') {
+                drawSurprise1(x, y);
+            } else if (currentTool === 'surprise2') {
+                drawSurprise2(x, y);
+            } else if (currentTool === 'surprise3') {
+                drawSurprise3(x, y);
+            }
+        }
+
+        function stamp(x, y) {
+            switch (currentTool) {
+                case 'flower':
+                    drawFlower(x, y);
+                    break;
+                case 'square':
+                    drawSquare(x, y);
+                    break;
+                case 'circle':
+                    drawCircle(x, y);
+                    break;
+                case 'wiggly':
+                    drawWiggly(x, y);
+                    break;
+                case 'splatter':
+                    drawSplatter(x, y);
+                    break;
+                case 'blob':
+                    drawCloud(x, y);
+                    break;
+            }
+        }
+    </script>
+</body>
+</html>
